@@ -10,7 +10,7 @@ explanation of **what** was done, **how** it was done, and **why**.
 > algorithm were designed by the student; Claude (via Claude Code) was used as an implementation
 > assistant under the student's direction, with the guide's approval.
 
-_Last updated: 2026-11-07_
+_Last updated: 2026-11-08_
 
 ---
 
@@ -157,9 +157,60 @@ students. Nothing is deployed to a public server yet.
 - **How:** Three changes — (1) the Google Identity Services script now starts downloading as soon as the login code is parsed (at module load) rather than waiting for the component's effect to run; (2) `index.html` adds a `preconnect`/`dns-prefetch` to `accounts.google.com` so the TLS connection is warm before the script is requested; (3) a pill-shaped shimmer **skeleton** fills the button's slot until Google renders the real button, so there's never an empty gap or layout shift (it respects `prefers-reduced-motion`).
 - **Why:** The button is loaded from Google's server, so there's always some network latency; starting the fetch earlier and warming the connection cut the wait, and the skeleton makes the remaining moment feel intentional rather than like a missing button.
 
+## 27. Automated test suite (unit + API integration)
+- **What:** A runnable test suite (`npm test`) with 18 tests covering the viva-selection algorithm and the HTTP API.
+- **How:** Uses Node's built-in test runner (`node --test`, no extra dependencies). `server/selection.test.js` unit-tests the pure `pickPlan` / `selectStudents` logic (10%-share maths, weakest-first attention picks, round-robin resume + wrap-around, no attention/rotation overlap). `server/api.test.js` spins up the real Express server as a subprocess against a **throwaway temp database** and checks health, domain-restricted + duplicate registration, cookie auth, CSRF rejection, course creation and login — so tests never touch `data/classpulse.db`.
+- **Why:** The selection algorithm and the save path are the heart of the product; tests catch silent regressions and are the highest value-per-effort safety net. (Addresses future-work item 1.)
+
+## 28. Linting (ESLint)
+- **What:** `npm run lint` checks the whole codebase; it reports 0 errors.
+- **How:** ESLint 9 flat config (`eslint.config.js`) with separate Node (server) and browser/React (client) sections, the recommended ruleset plus `eslint-plugin-react-hooks`. Unused-vars are warnings so the build never fails on cosmetics, while real errors (undefined vars, bad hook deps) stay errors. Added only as dev dependencies — nothing in the runtime changed.
+- **Why:** Catches dead code and common mistakes consistently. (Item 4.)
+
+## 29. Version control (git)
+- **What:** The project is now a git repository with an initial commit on `main`.
+- **How:** `git init`, a hardened `.gitignore` that excludes **secrets** (`.env`, `client/.env`) while keeping the `.env.example` templates, plus `node_modules`, `client/dist`, `data/` and logs. Verified no secret or database file was staged before committing.
+- **Why:** History, rollback and review are prerequisites for everything in section A. (Item 3; also keeps secrets out of version control, part of item 18.)
+
+## 30. CI pipeline + dependency scanning
+- **What:** A GitHub Actions workflow and Dependabot config.
+- **How:** `.github/workflows/ci.yml` runs on every push/PR: `npm ci` → lint → test → build, then a non-blocking `npm audit`. `.github/dependabot.yml` opens weekly PRs for npm and GitHub-Actions updates (dev dependencies grouped). These files are inert until the repo is pushed to GitHub, so they add nothing to the running app.
+- **Why:** Automated build/test on every change and automated patching of vulnerable dependencies. (Items 2 and 17.)
+
+## 31. Health-check endpoint
+- **What:** `GET /api/health` returns service status, a database ping, uptime and a timestamp (200 when healthy, 503 if the DB is unreachable). No auth required.
+- **How:** A small handler added ahead of the authenticated routes; it runs `SELECT 1` to confirm the database is reachable. Purely additive — existing routes are untouched.
+- **Why:** Load balancers, container orchestrators and uptime monitors need a cheap liveness/readiness probe. (Item 23.)
+
+## 32. Audit log (non-blocking)
+- **What:** An append-only `audit_log` table records sensitive actions — logins (success + failure), Google sign-in, registration, password changes, course create/delete and sheet (mark) saves — with the professor, email, action, a short detail and client IP.
+- **How:** A new table in the schema (created with `CREATE TABLE IF NOT EXISTS`, so existing databases gain it automatically) and a tiny `server/audit.js` helper. Every audit write is wrapped in `try/catch` and called **after** the operation succeeds, so auditing can never slow down or break the action it records. Verified the table is created in the live database and that a real registration is logged.
+- **Why:** Accountability and incident investigation for a system holding student grades. (Item 20.)
+
+## 33. Automated database backups
+- **What:** `npm run db:backup` writes a consistent, timestamped snapshot to `data/backups/` and keeps the most recent 10 (configurable via `BACKUP_KEEP`).
+- **How:** `server/backup-db.js` uses SQLite's `VACUUM INTO` (opened read-only), which produces a clean, fully-checkpointed copy even while the app runs in WAL mode — safer than a plain file copy. Ready to run from cron/Task Scheduler.
+- **Why:** Losing a term's grades would be catastrophic; a one-command, scriptable backup is the baseline. (Item 24.)
+
+## 34. Containerization (Docker)
+- **What:** A `Dockerfile`, `.dockerignore` and `docker-compose.yml` to build and run the whole app in one container (`docker compose up --build` → http://localhost:4000).
+- **How:** A multi-stage image builds the Vite client, then runs the Express server with production dependencies only; the SQLite database lives on a named volume so it survives restarts, and a container `HEALTHCHECK` hits `/api/health`. Google client vars are passed as build args. (Build files only — they don't affect `npm run dev`/`npm start`.)
+- **Why:** Reproducible deployment instead of "runs on my machine". (Item 25.)
+
+## 35. OpenAPI specification
+- **What:** `docs/openapi.yaml` documents every endpoint (auth, courses, sheet, sessions, dashboard, health), the cookie-auth + CSRF scheme, request/response shapes and status codes.
+- **How:** A hand-written OpenAPI 3.0 spec kept in step with the actual routes; it can be viewed in any Swagger/Redoc viewer.
+- **Why:** A clear API contract for clients and reviewers. (Item 26.)
+
 ---
 
 ## Future work — gap analysis against an industry-grade web app
+
+> **Update (2026-11-08):** several items below are now **done** — see tasks 27–35 above. Completed:
+> **1** (tests), **2** (CI), **3** (git), **4** (lint), **17** (dependency scanning), **20** (audit log),
+> **23** (health check), **24** (backups), **25** (Docker), **26** (OpenAPI). The remaining items need
+> external services (Postgres/Redis/email/Sentry), infrastructure, or larger changes best done
+> deliberately so as not to disturb the working app.
 
 ClassPulse covers its product scope end to end and is hardened against the common web risks, but a
 production SaaS built by an engineering team would carry a number of things this capstone does not yet

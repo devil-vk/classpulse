@@ -32,6 +32,7 @@ The app is hardened against the common web risks for a portal that holds student
 - **Domain-restricted registration / Google sign-in** (`@iith.ac.in`).
 - **No SQL injection**: every query uses parameterised statements (`?` placeholders) — including the Excel roster import, which is parsed in the browser and saved through the same validated endpoint.
 - **CSV formula-injection protection**: exported cells starting with `= + - @` (or a tab/CR) are escaped so they can't run as spreadsheet formulas.
+- **Audit log**: sensitive actions (logins and failures, registration, Google sign-in, password changes, course create/delete, sheet saves) are recorded in an append-only `audit_log` table. Logging is best-effort and never blocks the action it records.
 - **HTTPS-ready**: the server can serve TLS directly, or sit behind a TLS-terminating reverse proxy; cookies are marked `Secure` in production.
 
 ## How students are picked for viva
@@ -77,6 +78,48 @@ courses — handy for a quick look, though normal self-registration is restricte
 
 > **Port already in use?** If a previous server is still running, a start can fail or restart in a loop.
 > Clear any stray server with `pkill -f "server/index.js"`, then start again.
+
+### Testing, linting and CI
+
+```bash
+npm test           # run the test suite (Node's built-in test runner)
+npm run lint       # ESLint over server + client
+```
+
+`npm test` runs 18 tests: unit tests for the viva-selection algorithm (`server/selection.test.js`)
+and API integration tests that boot the server against a throwaway temp database
+(`server/api.test.js`) — the real `data/classpulse.db` is never touched. A GitHub Actions workflow
+([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint → test → build (plus `npm audit`)
+on every push/PR, and [Dependabot](.github/dependabot.yml) proposes weekly dependency updates.
+
+A health endpoint is available for load balancers / uptime monitors:
+
+```bash
+curl http://localhost:4000/api/health
+```
+
+The full HTTP API is documented in [`docs/openapi.yaml`](docs/openapi.yaml) (OpenAPI 3.0 — open it in
+any Swagger/Redoc viewer).
+
+### Backups
+
+```bash
+npm run db:backup   # consistent, timestamped snapshot into data/backups/ (keeps the latest 10)
+```
+
+Uses SQLite's `VACUUM INTO`, so the snapshot is safe to take while the app is running. Schedule it
+with cron / Task Scheduler for regular backups (set `BACKUP_KEEP` to change how many are kept).
+
+### Running with Docker
+
+```bash
+docker compose up --build   # then open http://localhost:4000
+```
+
+A multi-stage [`Dockerfile`](Dockerfile) builds the client and runs the server with production
+dependencies only; the SQLite database lives on a named volume so it survives restarts, and the
+container reports health via `/api/health`. (Google sign-in client vars are build args — see the
+Dockerfile.) This is entirely optional; `npm run dev` / `npm start` are unchanged.
 
 ### Configuration (environment variables)
 
@@ -149,15 +192,19 @@ then do the same for the favicon in [`client/index.html`](client/index.html).
 
 ```
 server/
-  index.js          Express app: helmet/CSP, cookies, CSRF wiring, HTTP/HTTPS, serves client/dist in prod
+  index.js          Express app: helmet/CSP, cookies, CSRF wiring, /api/health, HTTP/HTTPS, serves client/dist in prod
   load-env.js       loads .env into process.env at startup (imported first)
   security.js       helmet/CSP config, login rate limiting, captcha, failed-attempt tracking
-  db.js             SQLite schema + transaction helper
+  db.js             SQLite schema (incl. audit_log) + transaction helper
   auth.js           password hashing, JWT, auth cookies, CSRF + requireAuth middleware
+  audit.js          best-effort, non-blocking audit logging of sensitive actions
   selection.js      performance scoring + 10% viva selection (attention + round robin)
+  selection.test.js unit tests for the selection algorithm (npm test)
+  api.test.js       API integration tests against a throwaway DB (npm test)
   seed.js           demo data
   seed-scale.js     bulk test data (npm run seed:scale): 5000 professors + courses/students/marks/vivas
   clean-db.js       npm run db:clean: remove demo + scale data, back up and VACUUM
+  backup-db.js      npm run db:backup: consistent timestamped snapshot into data/backups/
   routes/
     auth.js         register/login/logout/me, Google sign-in, captcha, change-password (domain-restricted)
     courses.js      course CRUD; mounts the per-course routes below
@@ -172,6 +219,14 @@ client/
     theme.jsx       light/dark theme context (persists the choice, syncs <html data-theme>)
     api.js          fetch wrapper (cookie credentials + CSRF header)
     sheet.js        sheet draft/validation helpers
+docs/
+  openapi.yaml      OpenAPI 3.0 spec for the whole API
+Dockerfile          multi-stage build + run image
+docker-compose.yml  one-command containerised run
+eslint.config.js    ESLint 9 flat config (server + client)
+.github/
+  workflows/ci.yml  CI: lint → test → build → audit
+  dependabot.yml    weekly dependency update PRs
 ```
 
 ## Data model
