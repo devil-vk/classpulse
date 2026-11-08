@@ -1,0 +1,16 @@
+node_modules/
+client/dist/
+data/
+.DS_Store
+
+# Secrets / local config — never commit these
+.env
+.env.*
+!.env.example
+client/.env
+client/.env.*
+!client/.env.example
+
+# Logs
+*.log
+npm-debug.log*

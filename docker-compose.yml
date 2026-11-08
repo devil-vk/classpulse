@@ -1,0 +1,25 @@
+# One-command run: `docker compose up --build`, then open http://localhost:4000
+# Secrets/config come from the project .env (GOOGLE_CLIENT_ID, ALLOWED_EMAIL_DOMAINS, JWT_SECRET, …).
+services:
+  app:
+    build:
+      context: .
+      args:
+        # Google sign-in is baked into the client bundle at build time (optional).
+        VITE_GOOGLE_CLIENT_ID: "${VITE_GOOGLE_CLIENT_ID:-}"
+        VITE_GOOGLE_HD: "${VITE_GOOGLE_HD:-}"
+    ports:
+      - "4000:4000"
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      # Persist the SQLite database outside the container.
+      - classpulse-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  classpulse-data:
