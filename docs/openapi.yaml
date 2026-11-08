@@ -1,0 +1,523 @@
+openapi: 3.0.3
+info:
+  title: ClassPulse API
+  version: 1.0.0
+  description: >
+    REST API for the ClassPulse professor portal: authentication, course management,
+    the student marks sheet, viva sessions and dashboard analytics.
+
+    Authentication uses an httpOnly session cookie (`classpulse_token`) set on login/register.
+    State-changing requests (POST/PUT/PATCH/DELETE) additionally require a double-submit CSRF
+    token: send the value of the readable `classpulse_csrf` cookie in the `X-CSRF-Token` header.
+
+servers:
+  - url: http://localhost:4000
+    description: Local development
+  - url: http://localhost:5173
+    description: Vite dev server (proxies /api to :4000)
+
+tags:
+  - name: Health
+  - name: Auth
+  - name: Courses
+  - name: Sheet
+  - name: Sessions
+  - name: Dashboard
+
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Liveness/readiness probe (also pings the database)
+      security: []
+      responses:
+        '200':
+          description: Service healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  db: { type: boolean }
+                  uptime: { type: integer, description: seconds }
+                  timestamp: { type: string, format: date-time }
+        '503': { description: Database unreachable }
+
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a professor (institute domain only) and start a session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string, maxLength: 100 }
+                email: { type: string, format: email, description: Must end in an allowed domain (default @iith.ac.in) }
+                password: { type: string, minLength: 6 }
+      responses:
+        '201':
+          description: Created; sets session + CSRF cookies
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  professor: { $ref: '#/components/schemas/Professor' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { description: Email already registered }
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Sign in with email + password
+      description: After 3 failed attempts (per IP + email) a captcha must be supplied.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+                captcha:
+                  type: object
+                  properties:
+                    token: { type: string }
+                    answer: { type: string }
+      responses:
+        '200':
+          description: Signed in; sets session + CSRF cookies
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  professor: { $ref: '#/components/schemas/Professor' }
+        '400': { description: Captcha required or invalid }
+        '401': { description: Incorrect email or password }
+
+  /api/auth/captcha:
+    get:
+      tags: [Auth]
+      summary: Fetch a math captcha challenge
+      security: []
+      responses:
+        '200':
+          description: A signed captcha challenge
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  question: { type: string, example: "3 + 4" }
+
+  /api/auth/google:
+    post:
+      tags: [Auth]
+      summary: Sign in with a Google ID token (institute domain only)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [credential]
+              properties:
+                credential: { type: string, description: Google Identity Services ID token }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  professor: { $ref: '#/components/schemas/Professor' }
+        '401': { description: Could not verify the Google sign-in }
+        '403': { description: Email not in an allowed domain }
+        '503': { description: Google sign-in not configured on the server }
+
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Clear the session cookies
+      security: []
+      responses:
+        '200': { description: Logged out }
+
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Current signed-in professor
+      responses:
+        '200':
+          description: The professor
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Professor' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      tags: [Auth]
+      summary: Update display name (email is locked)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 100 }
+      responses:
+        '200':
+          description: Updated professor
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Professor' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CsrfError' }
+
+  /api/auth/change-password:
+    post:
+      tags: [Auth]
+      summary: Change the password (stays signed in)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string, minLength: 6 }
+      responses:
+        '200': { description: Password changed }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/CsrfError' }
+
+  /api/courses:
+    get:
+      tags: [Courses]
+      summary: List the signed-in professor's courses
+      responses:
+        '200':
+          description: Course summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CourseSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Courses]
+      summary: Create a course
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CourseInput' }
+      responses:
+        '201':
+          description: Created course
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CourseSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/CsrfError' }
+        '409': { description: Duplicate course code/section }
+
+  /api/courses/{courseId}:
+    parameters:
+      - $ref: '#/components/parameters/courseId'
+    get:
+      tags: [Courses]
+      summary: One course summary
+      responses:
+        '200':
+          description: Course summary
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CourseSummary' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Courses]
+      summary: Edit course details and viva weight
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/CourseInput'
+                - type: object
+                  properties:
+                    viva_weight: { type: integer, minimum: 0, maximum: 100 }
+      responses:
+        '200':
+          description: Updated course
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CourseSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/CsrfError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Courses]
+      summary: Delete a course (cascades to its data)
+      responses:
+        '204': { description: Deleted }
+        '403': { $ref: '#/components/responses/CsrfError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/courses/{courseId}/sheet:
+    parameters:
+      - $ref: '#/components/parameters/courseId'
+    get:
+      tags: [Sheet]
+      summary: Get the marks sheet (assessments + students + computed performance)
+      responses:
+        '200':
+          description: The sheet
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sheet' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Sheet]
+      summary: Save the whole sheet in one transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [assessments, students]
+              properties:
+                assessments:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      key: { type: string }
+                      id: { type: integer, nullable: true }
+                      name: { type: string, maxLength: 60 }
+                      max_score: { type: number }
+                students:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id: { type: integer, nullable: true }
+                      roll_no: { type: string, maxLength: 40 }
+                      name: { type: string, maxLength: 120 }
+                      marks:
+                        type: object
+                        additionalProperties: { type: number, nullable: true }
+      responses:
+        '200':
+          description: The saved sheet
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sheet' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/CsrfError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/courses/{courseId}/dashboard:
+    parameters:
+      - $ref: '#/components/parameters/courseId'
+    get:
+      tags: [Dashboard]
+      summary: Dashboard stats, score distribution, per-assessment averages and current picks
+      responses:
+        '200': { description: Dashboard payload }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/courses/{courseId}/sessions:
+    parameters:
+      - $ref: '#/components/parameters/courseId'
+    get:
+      tags: [Sessions]
+      summary: Viva history (all sessions + per-student summary)
+      responses:
+        '200': { description: Sessions and student summaries }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Sessions]
+      summary: Start a new class session (picks the next ~10% of the class)
+      responses:
+        '201':
+          description: New session id
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer }
+        '400': { description: No students to pick from }
+        '403': { $ref: '#/components/responses/CsrfError' }
+
+  /api/courses/{courseId}/sessions/{sessionId}:
+    parameters:
+      - $ref: '#/components/parameters/courseId'
+      - name: sessionId
+        in: path
+        required: true
+        schema: { type: integer }
+    delete:
+      tags: [Sessions]
+      summary: Delete a class session
+      responses:
+        '204': { description: Deleted }
+        '403': { $ref: '#/components/responses/CsrfError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/courses/{courseId}/sessions/{sessionId}/responses/{studentId}:
+    parameters:
+      - $ref: '#/components/parameters/courseId'
+      - name: sessionId
+        in: path
+        required: true
+        schema: { type: integer }
+      - name: studentId
+        in: path
+        required: true
+        schema: { type: integer }
+    put:
+      tags: [Sessions]
+      summary: Record a ✓ / ✗ viva answer for a picked student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [correct]
+              properties:
+                correct: { type: boolean }
+      responses:
+        '204': { description: Saved }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/CsrfError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Sessions]
+      summary: Clear a recorded viva answer
+      responses:
+        '204': { description: Cleared }
+        '403': { $ref: '#/components/responses/CsrfError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: classpulse_token
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+  security:
+    - cookieAuth: []
+  parameters:
+    courseId:
+      name: courseId
+      in: path
+      required: true
+      schema: { type: integer }
+  responses:
+    BadRequest:
+      description: Validation error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Not signed in
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    CsrfError:
+      description: Missing or invalid CSRF token
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+    Professor:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        created_at: { type: string, format: date-time }
+    CourseInput:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string, maxLength: 20 }
+        name: { type: string, maxLength: 120 }
+        section: { type: string, maxLength: 40 }
+        semester: { type: string, maxLength: 40 }
+    CourseSummary:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        name: { type: string }
+        section: { type: string }
+        semester: { type: string }
+        viva_weight: { type: integer }
+        created_at: { type: string, format: date-time }
+        student_count: { type: integer }
+        assessment_count: { type: integer }
+    Sheet:
+      type: object
+      properties:
+        assessments:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              name: { type: string }
+              max_score: { type: number }
+              position: { type: integer }
+        students:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              roll_no: { type: string }
+              name: { type: string }
+              marks:
+                type: object
+                additionalProperties: { type: number }
+              score: { type: number, nullable: true }
+        vivaWeight: { type: integer }
+
+security:
+  - cookieAuth: []
