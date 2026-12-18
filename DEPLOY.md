@@ -96,10 +96,13 @@ The live database starts **empty** (your local data stays on your machine). On t
 - **Data is safe across restarts.** Litestream copies every change to B2 within ~1 second and
   restores on boot, so sleeps, restarts and redeploys don't lose data.
 - **Redeploys are automatic.** `autoDeploy` is on, so every `git push` to `main` redeploys.
-- **Google sign-in is off on the live site by default** (email + password works fully). To enable it
-  later: in Google Cloud Console add your Render URL to the OAuth client's *Authorized JavaScript
-  origins*, then in Render add a build-time env var `VITE_GOOGLE_CLIENT_ID` (and optionally
-  `GOOGLE_CLIENT_ID` at runtime) and redeploy.
+- **Google sign-in** is wired up in `render.yaml` (`VITE_GOOGLE_CLIENT_ID` + `VITE_GOOGLE_HD` are
+  baked into the client build, `GOOGLE_CLIENT_ID` verifies tokens on the server). The OAuth client ID
+  is public, so it's committed. **One manual step is required:** in [Google Cloud Console](https://console.cloud.google.com/apis/credentials)
+  → your OAuth 2.0 Client → **Authorized JavaScript origins**, add your live origin
+  (e.g. `https://classpulse-fbdf.onrender.com`, no trailing slash) and save. Without it Google blocks
+  the button with *"The given origin is not allowed for the given client ID."* Email + password works
+  regardless.
 - **Upgrading to always-on** (no sleep) is Render's $7/mo instance type — a one-click change later if
   you want zero cold starts, no code changes required.
 

@@ -20,6 +20,19 @@ services:
       # so sessions are not invalidated on every restart.
       - key: JWT_SECRET
         generateValue: true
+      # --- Google Sign-In ---
+      # The OAuth client ID is public (it ships in the client bundle), so it is safe to commit.
+      # VITE_* vars are read by the Docker build (Render passes env vars as build args for the
+      # matching ARG in the Dockerfile) and baked into the client; GOOGLE_CLIENT_ID is used by
+      # the server to verify Google tokens at runtime. All three must hold the same client ID.
+      # IMPORTANT: add this service's URL to the OAuth client's "Authorized JavaScript origins"
+      # in Google Cloud Console, or Google blocks the button. See DEPLOY.md.
+      - key: VITE_GOOGLE_CLIENT_ID
+        value: 93787378608-c05ee2iose8t11f8jk5llpboji4nfmhk.apps.googleusercontent.com
+      - key: VITE_GOOGLE_HD
+        value: iith.ac.in
+      - key: GOOGLE_CLIENT_ID
+        value: 93787378608-c05ee2iose8t11f8jk5llpboji4nfmhk.apps.googleusercontent.com
       # --- Backblaze B2 (S3-compatible) credentials for Litestream — fill these in Render ---
       - key: LITESTREAM_BUCKET
         sync: false
