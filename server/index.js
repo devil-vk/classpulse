@@ -41,8 +41,22 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 // In production (`npm run build && npm start`) the API also serves the built frontend.
 const dist = path.join(import.meta.dirname, '..', 'client', 'dist');
 if (fs.existsSync(dist)) {
-  app.use(express.static(dist));
-  app.get('/{*path}', (req, res) => res.sendFile(path.join(dist, 'index.html')));
+  const assetsDir = path.join(dist, 'assets');
+  app.use(express.static(dist, {
+    setHeaders: (res, filePath) => {
+      // Vite fingerprints everything under /assets with a content hash, so those files never
+      // change under a given name — cache them for a year so repeat visits load instantly.
+      // Everything else (notably index.html) must stay fresh so a new deploy is picked up.
+      if (filePath.startsWith(assetsDir)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      } else {
+        res.setHeader('Cache-Control', 'no-cache');
+      }
+    },
+  }));
+  // SPA fallback — always serve the latest index.html, never cache it.
+  app.get('/{*path}', (req, res) =>
+    res.sendFile(path.join(dist, 'index.html'), { headers: { 'Cache-Control': 'no-cache' } }));
 }
 
 app.use((err, req, res, next) => {
