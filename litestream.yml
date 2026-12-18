@@ -1,0 +1,15 @@
+# Litestream replicates the SQLite database to S3-compatible object storage (e.g. Backblaze B2)
+# so the data survives restarts/redeploys on a host with an ephemeral filesystem (like Render's
+# free tier). Every value comes from an environment variable you set on the host — when they are
+# unset, the Docker entrypoint skips Litestream entirely and the app runs exactly as it does
+# locally. See DEPLOY.md for how to obtain these values.
+dbs:
+  - path: /app/data/classpulse.db
+    replicas:
+      - type: s3
+        bucket: ${LITESTREAM_BUCKET}
+        path: classpulse
+        endpoint: ${LITESTREAM_ENDPOINT}
+        region: ${LITESTREAM_REGION}
+        access-key-id: ${LITESTREAM_ACCESS_KEY_ID}
+        secret-access-key: ${LITESTREAM_SECRET_ACCESS_KEY}

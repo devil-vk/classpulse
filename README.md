@@ -121,6 +121,15 @@ dependencies only; the SQLite database lives on a named volume so it survives re
 container reports health via `/api/health`. (Google sign-in client vars are build args — see the
 Dockerfile.) This is entirely optional; `npm run dev` / `npm start` are unchanged.
 
+### Deploying to production (free, with persistent data)
+
+See **[`DEPLOY.md`](DEPLOY.md)** for a step-by-step guide to hosting ClassPulse for free on
+**Render** with the SQLite database kept safe by **[Litestream](https://litestream.io/)** (continuous
+replication to Backblaze B2 object storage, restored on restart). A [`render.yaml`](render.yaml)
+Blueprint makes it close to one-click. Litestream only activates when its `LITESTREAM_*` env vars are
+set, so local development and `docker compose` are completely unaffected. (Vercel/Netlify are **not**
+suitable — they're serverless with no persistent disk for the SQLite file.)
+
 ### Configuration (environment variables)
 
 All optional. Put them in a **`.env`** file at the project root (and **`client/.env`** for the `VITE_*`
