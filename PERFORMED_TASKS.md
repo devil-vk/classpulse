@@ -11,7 +11,7 @@ code-level techniques), and **why**.
 > algorithm were designed by the student; Claude (via Claude Code) was used as an implementation
 > assistant under the student's direction, with the guide's approval.
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-18_
 
 ---
 
@@ -190,6 +190,11 @@ _Last updated: 2026-12-15_
 - **What:** `docs/openapi.yaml` documents every endpoint (auth, courses, sheet, sessions, dashboard, health), the cookie-auth + CSRF scheme, request/response shapes and status codes.
 - **How:** A hand-written **OpenAPI 3.0** YAML spec kept in step with the actual routes, using `components.schemas` + `$ref` for reuse and `securitySchemes` describing the `apiKey`-in-cookie session plus the `X-CSRF-Token` header. It renders in any Swagger/Redoc viewer.
 - **Why:** A clear API contract for clients and reviewers. (Item 26.)
+
+## 36. Production deployment setup (free hosting with persistent SQLite)
+- **What:** Everything needed to take ClassPulse live for free on Render while keeping the SQLite data safe across restarts — with **no changes to the application code**.
+- **How:** A production readiness audit first confirmed the single-process build runs correctly (`NODE_ENV=production npm start` serves the API, the built client, the SPA fallback and static assets; binds to the host-injected `PORT`; the client uses a relative `/api` base so there's no CORS). Two small hardening tweaks were added: an `.nvmrc` pinning **Node 24** (so `node:sqlite` is available without a flag) and a production warning if `JWT_SECRET` is unset. Persistence is handled by **Litestream** (`litestream.yml` + `docker-entrypoint.sh`), which continuously replicates `data/classpulse.db` to S3-compatible object storage (Backblaze B2, free tier) and restores it on boot. The multi-stage `Dockerfile` now bundles the Litestream static binary; the entrypoint activates replication **only when `LITESTREAM_*` env vars are present**, so local dev and `docker compose` are untouched. A `render.yaml` Blueprint (free Docker web service, `/api/health` health check, auto-generated `JWT_SECRET`, prompts for the B2 credentials) plus a `DEPLOY.md` walkthrough make the deploy close to one-click. Vercel/Netlify were explicitly ruled out (serverless, no persistent disk for SQLite).
+- **Why:** The professor approved the project and wants to use it as a product, so it needs a real, shareable URL — and student marks must survive restarts, which an ordinary free serverless host cannot guarantee for a SQLite file.
 
 ---
 

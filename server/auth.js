@@ -7,6 +7,13 @@ import { HttpError } from './http.js';
 
 function loadSecret() {
   if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    console.warn(
+      '[ClassPulse] JWT_SECRET is not set. Falling back to a generated secret in data/.jwt-secret. '
+      + 'On a host without a persistent disk this is regenerated on every restart and will sign everyone '
+      + 'out — set JWT_SECRET to a long random string in production.',
+    );
+  }
   const file = path.join(DATA_DIR, '.jwt-secret');
   if (!fs.existsSync(file)) fs.writeFileSync(file, crypto.randomBytes(48).toString('hex'), { mode: 0o600 });
   return fs.readFileSync(file, 'utf8').trim();

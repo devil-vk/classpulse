@@ -1,0 +1,33 @@
+# Render Blueprint — deploys ClassPulse as a FREE Docker web service with Litestream-backed
+# SQLite persistence (data survives restarts by replicating to Backblaze B2 object storage).
+#
+# How to use: in the Render dashboard → New + → Blueprint → connect this repository.
+# Render reads this file, creates the service, auto-generates JWT_SECRET, and prompts you for
+# the five LITESTREAM_* values (from your Backblaze B2 bucket). Full walkthrough in DEPLOY.md.
+services:
+  - type: web
+    name: classpulse
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ALLOWED_EMAIL_DOMAINS
+        value: iith.ac.in
+      # Render generates a strong secret once and keeps it stable across deploys,
+      # so sessions are not invalidated on every restart.
+      - key: JWT_SECRET
+        generateValue: true
+      # --- Backblaze B2 (S3-compatible) credentials for Litestream — fill these in Render ---
+      - key: LITESTREAM_BUCKET
+        sync: false
+      - key: LITESTREAM_ENDPOINT
+        sync: false
+      - key: LITESTREAM_REGION
+        sync: false
+      - key: LITESTREAM_ACCESS_KEY_ID
+        sync: false
+      - key: LITESTREAM_SECRET_ACCESS_KEY
+        sync: false
