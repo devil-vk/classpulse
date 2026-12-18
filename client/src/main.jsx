@@ -4,6 +4,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 import { AuthProvider, RequireAuth } from './auth.jsx';
 import { ThemeProvider } from './theme.jsx';
 import { ToastProvider } from './components/ui.jsx';
+import ColdStartBanner from './components/ColdStartBanner.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import CoursesPage from './pages/CoursesPage.jsx';
 import CourseLayout from './pages/CourseLayout.jsx';
@@ -43,6 +44,7 @@ createRoot(document.getElementById('root')).render(
     <ThemeProvider>
       <ToastProvider>
         <AuthProvider>
+          <ColdStartBanner />
           <RouterProvider router={router} />
         </AuthProvider>
       </ToastProvider>
