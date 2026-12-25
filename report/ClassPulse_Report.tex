@@ -1,0 +1,806 @@
+\documentclass[11pt,a4paper]{article}
+
+% ----------------------------------------------------------------------------
+%  ClassPulse — Capstone Project Report
+%  Compiles with Tectonic / XeLaTeX. (Unicode-native engine; no inputenc.)
+% ----------------------------------------------------------------------------
+
+\usepackage{geometry}
+\geometry{a4paper, margin=1in, headheight=14pt}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{pifont}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,backgrounds}
+\usepackage{microtype}
+
+% ---- Colours ---------------------------------------------------------------
+\definecolor{brand}{HTML}{4F46E5}      % ClassPulse indigo
+\definecolor{iithnavy}{HTML}{002295}   % IIT Hyderabad navy
+\definecolor{ink}{HTML}{1F2430}
+\definecolor{soft}{HTML}{5B6472}
+\definecolor{rule}{HTML}{D7DBE3}
+\definecolor{codebg}{HTML}{F6F7F9}
+\definecolor{codekw}{HTML}{8250DF}
+\definecolor{codestr}{HTML}{0A7D4B}
+\definecolor{codecom}{HTML}{6E7781}
+
+% ---- Check / cross marks ---------------------------------------------------
+\newcommand{\cmark}{\textcolor{codestr}{\ding{51}}}
+\newcommand{\xmark}{\textcolor{brand}{\ding{55}}}
+
+% ---- Section styling -------------------------------------------------------
+\titleformat{\section}{\color{iithnavy}\Large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\color{ink}\large\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\color{ink}\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.7em}
+
+% ---- Headers / footers -----------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyhead[L]{\small\textcolor{soft}{ClassPulse — Professor Portal}}
+\fancyhead[R]{\small\textcolor{soft}{Capstone Project Report}}
+\fancyfoot[C]{\small\textcolor{soft}{\thepage}}
+
+% ---- Paragraph spacing -----------------------------------------------------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\emergencystretch}{2.5em}  % absorb long monospaced words gracefully
+
+% ---- Code listings ---------------------------------------------------------
+\lstdefinestyle{code}{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\small\color{ink},
+  keywordstyle=\color{codekw}\bfseries,
+  stringstyle=\color{codestr},
+  commentstyle=\color{codecom}\itshape,
+  numbers=left, numberstyle=\tiny\color{soft}, numbersep=8pt,
+  frame=single, rulecolor=\color{rule},
+  breaklines=true, showstringspaces=false,
+  columns=fullflexible, keepspaces=true,
+  xleftmargin=14pt, framexleftmargin=14pt,
+  aboveskip=1em, belowskip=1em,
+}
+\lstset{style=code}
+\lstdefinelanguage{JavaScript}{
+  keywords={const,let,var,function,return,if,else,for,while,await,async,import,from,export,new,try,catch,throw,class,extends,of,in,true,false,null,undefined},
+  ndkeywords={db,req,res,crypto,jwt},
+  sensitive=true,
+  comment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]',
+  morestring=[b]",
+  morestring=[b]`,
+}
+
+% a small helper to typeset identifiers with underscores safely
+\newcommand{\id}[1]{\texttt{#1}}
+
+% text helpers used inside the TikZ box diagrams
+\newcommand{\hdr}[1]{{\bfseries\small\textcolor{iithnavy}{#1}}}
+\newcommand{\sub}[1]{{\footnotesize\textcolor{soft}{#1}}}
+
+% ---- Title block info ------------------------------------------------------
+\newcommand{\reporttitle}{ClassPulse: A Professor Portal for Fair In-Class Viva Assessment}
+
+\begin{document}
+
+% ============================================================================
+%  TITLE PAGE
+% ============================================================================
+\begin{titlepage}
+\centering
+\vspace*{1.2cm}
+
+{\color{iithnavy}\rule{\linewidth}{1.4pt}}\\[0.5cm]
+
+{\LARGE\bfseries\color{iithnavy} \reporttitle\par}
+\vspace{0.35cm}
+{\large\color{soft} A full-stack web application for course management and\\ data-driven oral (viva) assessment\par}
+
+\vspace{0.3cm}
+{\color{iithnavy}\rule{\linewidth}{1.4pt}}\\[1.4cm]
+
+{\large\bfseries Capstone Project Report\par}
+\vspace{0.2cm}
+{\normalsize Master of Technology, Computer Science and Engineering\par}
+\vspace{1.6cm}
+
+\begin{tikzpicture}
+  \fill[iithnavy] (0,0) circle (1.05cm);
+  \fill[white] (0,0) circle (0.98cm);
+  \node[iithnavy] at (0,0.12) {\Large\bfseries IIT};
+  \node[iithnavy] at (0,-0.42) {\small Hyderabad};
+\end{tikzpicture}
+
+\vspace{1.2cm}
+{\large\textbf{Submitted by}\par}
+\vspace{0.2cm}
+{\large Vamsi Krishna\par}
+{\normalsize\color{soft} Roll No: CS25MTECH11027\par}
+
+\vspace{1.4cm}
+{\large\textbf{Indian Institute of Technology Hyderabad}\par}
+{\normalsize\color{soft} Department of Computer Science and Engineering\par}
+
+\vfill
+{\small\color{soft} Live deployment: \href{https://classpulse-fbdf.onrender.com}{classpulse-fbdf.onrender.com} \quad$\bullet$\quad December 2026\par}
+\end{titlepage}
+
+% ============================================================================
+%  ABSTRACT + TOC
+% ============================================================================
+\thispagestyle{fancy}
+\setlength{\parskip}{0.2em}
+\tableofcontents
+\setlength{\parskip}{0.55em}
+\newpage
+
+\section*{\color{iithnavy}Abstract}
+
+ClassPulse is a web portal that helps a professor run in-class \emph{viva} (oral) assessment
+fairly and consistently. It keeps every student's marks in one spreadsheet-style sheet and, at
+each lecture, selects ten percent of the class to question: roughly half are the weakest
+performers (so struggling students are reviewed), and the other half are chosen by round-robin
+rotation (so every student is eventually asked). The professor records whether each selected
+student answered correctly, and that result feeds back into the student's overall score, closing
+the loop between assessment and selection.
+
+This report documents the complete system: its product requirements, full-stack architecture,
+data model, the selection algorithm at its core, its security posture, its automated tests, and
+its free, data-persistent production deployment. The application is implemented as a single
+Node.js/Express process that serves a React single-page application and a REST API backed by an
+embedded SQLite database, totalling roughly 4{,}000 lines of application code across 41 source
+files. It is hardened against the common web risks that matter for a system holding student
+grades --- hashed passwords, httpOnly session cookies with CSRF protection, rate limiting, a
+content-security policy, domain-restricted registration, and an append-only audit log --- and it
+is deployed live for evaluation with continuous database replication so that data survives
+restarts. The project was designed by the author and built with an AI coding assistant used as an
+implementation aid under the author's direction, with the project guide's approval.
+
+\newpage
+
+% ============================================================================
+\section{Introduction and Motivation}
+
+Oral examination, or \emph{viva voce}, is a powerful way to check whether a student genuinely
+understands the material: it is interactive, hard to fake, and immediate. In a large class,
+however, running viva fairly is difficult. A professor cannot question everyone every lecture, and
+ad-hoc selection tends to be biased --- the same confident students answer, while quieter or
+weaker students are overlooked precisely when they most need attention. Marks live in one
+spreadsheet, viva happens on paper or from memory, and the two are never joined, so the oral
+assessment rarely influences a student's recorded performance.
+
+\textbf{ClassPulse} addresses this with a single, purpose-built tool. It unifies three things that
+are normally scattered:
+
+\begin{enumerate}[leftmargin=1.4em]
+  \item a \textbf{marks sheet} for each course, edited like a spreadsheet;
+  \item a \textbf{fair, automatic viva selection} each lecture that balances ``needs attention''
+        against ``everyone gets a turn''; and
+  \item a \textbf{feedback loop}, where the \cmark/\xmark\ outcome of each viva answer re-enters the
+        student's overall score and changes who is flagged as needing attention next time.
+\end{enumerate}
+
+The result is a system that makes in-class assessment measurably fairer while costing the
+professor almost no extra effort: the picks are generated automatically, the answers are recorded
+with a single tap, and the scoring is kept honest by a configurable weight that lets each course
+decide how much oral participation counts.
+
+This capstone was built end to end: product design, algorithm, full-stack implementation, security
+hardening, automated testing, documentation, and a real deployment with a shareable URL. The
+sections that follow describe each of these in turn.
+
+% ============================================================================
+\section{Problem Statement and Objectives}
+
+The project began from a concrete set of requirements, refined into the feature set below.
+
+\subsection{Core requirements}
+\begin{enumerate}[leftmargin=1.4em]
+  \item A \textbf{web login} for professors, with registration.
+  \item After login, the professor sees the \textbf{courses they teach}, and can \textbf{add} a
+        course or \textbf{delete} one behind a \textbf{two-step confirmation}.
+  \item Inside a course, a navigation bar with four areas:
+    \begin{itemize}[leftmargin=1.2em]
+      \item \textbf{Dashboard} --- course statistics and, most importantly, the \textbf{viva picks};
+      \item \textbf{Student Data} --- an \textbf{Excel-like sheet} of name, roll number and one
+            column per assignment (each column has a name and a maximum score), read-only until a
+            global \textbf{Edit} is pressed;
+      \item \textbf{Viva History} --- a record of past sessions;
+      \item \textbf{Settings} --- course details and the viva weight.
+    \end{itemize}
+  \item \textbf{Viva selection} on the dashboard: pick \textbf{10\% of the class} each session ---
+        \textbf{5\%} the poorest performers (by the marks in the sheet) and \textbf{5\%} by
+        \textbf{round robin}. When no marks exist yet, every pick is round robin.
+  \item During the live offline class, the professor taps a selected student; a \textbf{card} shows
+        their name and roll number with \cmark\ and \xmark\ buttons, and that answer is \textbf{used
+        to evaluate the student}.
+\end{enumerate}
+
+\subsection{Additional objectives}
+Beyond the core, the project set out to be a credible, submittable piece of engineering: real
+authentication and data isolation, a security posture appropriate to student grades, automated
+tests for the critical logic, version control and continuous integration, clear documentation, and
+a live deployment the professor could open and test as a product.
+
+% ============================================================================
+\section{System Architecture}
+
+ClassPulse is deliberately simple to run and review: the \textbf{entire application runs from one
+\id{npm} command}, with no external services required for development. It is a classic three-tier
+web application --- presentation (React), application logic (Express), and data (SQLite) --- but
+packaged so that in production a \textbf{single Node process} serves everything.
+
+\subsection{High-level structure}
+
+\begin{center}
+\begin{tikzpicture}[
+    node distance=0.55cm and 0cm,
+    box/.style={draw=rule, line width=0.7pt, rounded corners=3pt, align=center,
+                text width=11.2cm, inner sep=7pt, fill=white},
+    hdr/.style={font=\bfseries\small\color{iithnavy}},
+    sub/.style={font=\footnotesize\color{soft}},
+    arr/.style={-{Stealth[length=2.2mm]}, line width=0.8pt, color=soft},
+  ]
+  \node[box] (client) {\hdr{Browser --- React 19 Single-Page Application (Vite build)}\\[2pt]
+    \sub{Pages \& components $\cdot$ React Router $\cdot$ theme context $\cdot$ \id{api.js} fetch wrapper (cookie + CSRF)}};
+  \node[box, below=of client] (mw) {\hdr{Express 5 middleware pipeline}\\[2pt]
+    \sub{helmet / CSP $\cdot$ rate-limit \& captcha $\cdot$ cookie-parser $\cdot$ CSRF check $\cdot$ \id{requireAuth} (JWT) $\cdot$ ownership checks}};
+  \node[box, below=of mw] (routes) {\hdr{REST API routes}\\[2pt]
+    \sub{\id{/api/auth} $\cdot$ \id{/api/courses} $\cdot$ \id{dashboard} $\cdot$ \id{sheet} $\cdot$ \id{sessions} $\cdot$ \id{/api/health}}};
+  \node[box, below=of routes] (logic) {\hdr{Domain logic}\\[2pt]
+    \sub{\id{selection.js} (pure viva-selection algorithm) $\cdot$ scoring $\cdot$ transaction helper \id{tx()}}};
+  \node[box, below=of logic] (db) {\hdr{Data --- Node built-in \id{node:sqlite} (\id{DatabaseSync})}\\[2pt]
+    \sub{9 tables, foreign keys ON, WAL mode $\cdot$ file \id{data/classpulse.db}}};
+  \node[box, below=of db] (rep) {\hdr{Production persistence --- Litestream $\rightarrow$ Backblaze B2}\\[2pt]
+    \sub{continuous replication of the SQLite file; restore-on-boot on an ephemeral host}};
+
+  \draw[arr] (client) -- node[right=1pt,sub]{HTTPS, JSON, httpOnly cookie} (mw);
+  \draw[arr] (mw) -- (routes);
+  \draw[arr] (routes) -- (logic);
+  \draw[arr] (logic) -- (db);
+  \draw[arr] (db) -- (rep);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Development versus production}
+In \textbf{development}, two processes run together under \id{npm run dev} via \id{concurrently}:
+Express on port 4000 and the Vite dev server on port 5173, with Vite proxying \id{/api} calls to
+Express (so there is no cross-origin complexity and no CORS). In \textbf{production}
+(\id{npm run build \&\& npm start}), Vite builds the client to \id{client/dist} and \textbf{one}
+Express process serves the API, the built static assets, and a single-page-application fallback
+(any unmatched route returns \id{index.html} so client-side routing works). The client always calls
+a \textbf{relative} \id{/api} base, so the same build works on any host without reconfiguration.
+
+\subsection{Why this architecture}
+A capstone must be easy to clone, run and review on any machine. Choosing Node's \textbf{built-in}
+SQLite driver avoids native add-ons that need compilation; avoiding cloud services in development
+keeps the project fully reproducible from a single \id{git clone}. The single-process production
+model is what later makes free hosting possible (Section~\ref{sec:deploy}).
+
+% ============================================================================
+\section{Technology Stack}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{7.3cm} >{\raggedright\arraybackslash}p{3.1cm}}
+\toprule
+\textbf{Layer} & \textbf{Technology} & \textbf{Role} \\
+\midrule
+\endhead
+Frontend & React 19, React Router 7, Vite & SPA, routing, build \\
+Styling & Plain CSS, custom properties, light/dark themes & Theming without a framework \\
+Backend & Node.js, Express 5 (ES modules) & HTTP server, REST API \\
+Database & SQLite via built-in \id{node:sqlite} (\id{DatabaseSync}) & Embedded, no native driver \\
+Auth & \id{scrypt} (Node \id{crypto}) + JWT (\id{jsonwebtoken}) & Password hashing, sessions \\
+Security & \id{helmet}, \id{express-rate-limit}, \id{cookie-parser}, \id{google-auth-library} & Headers, limiting, cookies, SSO \\
+Spreadsheet I/O & SheetJS (\id{xlsx}), lazy-loaded & Excel/CSV roster import \\
+Tooling & ESLint 9, Node test runner, GitHub Actions & Lint, test, CI \\
+Deployment & Docker, Render, Litestream, Backblaze B2 & Container, host, replication \\
+\bottomrule
+\end{longtable}
+
+The runtime dependency list is intentionally small --- \id{express}, \id{helmet},
+\id{express-rate-limit}, \id{cookie-parser}, \id{jsonwebtoken}, \id{google-auth-library},
+\id{xlsx}, and React --- which keeps the install fast, the audit surface small, and the project
+easy to reason about. The application requires \textbf{Node.js 22.13+} (Node's SQLite module),
+pinned to Node~24 for deployment via an \id{.nvmrc} file.
+
+% ============================================================================
+\section{Database Design}
+
+The data lives in nine SQLite tables. Every foreign key uses \id{ON DELETE CASCADE}, foreign-key
+enforcement is switched on with \id{PRAGMA foreign\_keys = ON}, and the database runs in
+write-ahead-logging (WAL) mode for better read/write concurrency. All timestamps are ISO-8601 UTC
+strings.
+
+\subsection{Entities and relationships}
+
+\begin{center}
+\begin{tikzpicture}[
+    ent/.style={draw=iithnavy, line width=0.7pt, rounded corners=2pt, fill=brand!6,
+                font=\small\ttfamily, inner sep=5pt},
+    lbl/.style={font=\footnotesize\color{soft}},
+    arr/.style={-{Stealth[length=2mm]}, color=soft, line width=0.7pt},
+  ]
+  \node[ent] (prof) {professors};
+  \node[ent, below=1.1cm of prof] (course) {courses};
+  \node[ent, below left=1.1cm and -0.2cm of course] (students) {students};
+  \node[ent, below right=1.1cm and -0.2cm of course] (assess) {assessments};
+  \node[ent, below=2.6cm of course] (marks) {marks};
+  \node[ent, right=2.2cm of course] (sess) {class\_sessions};
+  \node[ent, below=1.1cm of sess] (picks) {session\_picks};
+  \node[ent, below=2.4cm of sess] (resp) {viva\_responses};
+
+  \draw[arr] (prof) -- node[lbl,right]{1\,:\,N} (course);
+  \draw[arr] (course) -- (students);
+  \draw[arr] (course) -- (assess);
+  \draw[arr] (students) -- (marks);
+  \draw[arr] (assess) -- (marks);
+  \draw[arr] (course) -- (sess);
+  \draw[arr] (sess) -- (picks);
+  \draw[arr] (sess) -- (resp);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Table reference}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{10.5cm}}
+\toprule
+\textbf{Table} & \textbf{Purpose and key columns} \\
+\midrule
+\endhead
+\id{professors} & Accounts: \id{name}, \id{email} (unique, case-insensitive), \id{password\_hash} stored as \id{salt:hash}, \id{created\_at}. \\
+\id{courses} & \id{professor\_id}, \id{code}, \id{name}, \id{section}, \id{semester}, \id{viva\_weight} (0--100, default 30, \id{CHECK}ed), \id{rr\_cursor} (round-robin position as a roll number). Unique on (professor, code, section). \\
+\id{students} & \id{course\_id}, \id{roll\_no} (unique within a course), \id{name}. \\
+\id{assessments} & One row per sheet column: \id{course\_id}, \id{name}, \id{max\_score} ($>0$), \id{position}. \\
+\id{marks} & \id{student\_id}, \id{assessment\_id}, \id{score}; primary key on both columns. \\
+\id{class\_sessions} & One row per lecture's set of picks: \id{course\_id}, \id{created\_at}. \\
+\id{session\_picks} & \id{session\_id}, \id{student\_id}, \id{category} (``attention'' or ``rotation''), \id{position}. \\
+\id{viva\_responses} & \id{session\_id}, \id{student\_id}, \id{correct} (0/1), \id{created\_at}; primary key on (session, student). \\
+\id{audit\_log} & Append-only record of sensitive actions: professor, email, action, detail, client IP, timestamp. \\
+\bottomrule
+\end{longtable}
+
+Because \id{node:sqlite} rejects JavaScript booleans and \id{undefined}, values are coerced to
+\id{1}/\id{0} or \id{null} before binding, and \textbf{every} query uses \id{?} placeholders ---
+there is no string concatenation into SQL anywhere, which eliminates SQL injection as a class.
+
+% ============================================================================
+\section{The Viva Selection Algorithm}
+\label{sec:algo}
+
+The selection algorithm is the heart of the project. It is implemented as a \textbf{pure function}
+in \id{server/selection.js} --- it takes performance data and the rotation cursor and returns the
+picks, with \emph{no} database access --- which makes it fully unit-testable in isolation.
+
+\subsection{Scoring}
+Each student's \textbf{overall score} combines written marks and viva accuracy:
+\[
+  \text{overall} \;=\; (100-w)\%\,\times\,\text{marks\%} \;+\; w\%\,\times\,\text{viva\%},
+\]
+where $w$ is the course's \id{viva\_weight} (default 30, adjustable in Settings). The two
+components are defined as:
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{marks\%} $=$ obtained $\div$ maximum, \emph{counting only assessments that actually
+        have a mark}. A blank cell means ``not graded yet''; an explicit \id{0} is a real zero.
+  \item \textbf{viva\%} $=$ correct $\div$ asked, across all of the student's past sessions.
+\end{itemize}
+If a student has only one of the two, that component is used on its own; if neither exists, the
+score is \id{null} (treated as ``unscored'').
+
+\subsection{How many, and who}
+For a class of $n$ students, each session picks
+\[
+  \text{total} \;=\; \max\!\big(1,\ \mathrm{round}(0.10 \times n)\big)
+\]
+students, split into two groups:
+\[
+  \text{attention} = \min\!\big(\lceil \text{total}/2 \rceil,\ \text{scored}\big), \qquad
+  \text{rotation} = \text{total} - \text{attention},
+\]
+where \id{scored} is the number of students who have a score at all (so when nobody has been
+graded, \id{attention} is 0 and every pick is rotation).
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Attention picks} are the students with the \textbf{lowest overall score} first.
+        Ties are broken deterministically: fewer viva questions asked, then roll-number order ---
+        so the result is stable and reproducible.
+  \item \textbf{Rotation picks} walk the class in natural roll-number order, \emph{starting after}
+        the stored cursor, skipping anyone already chosen as an attention pick, wrapping around at
+        the end, and then saving the new cursor.
+\end{itemize}
+
+\subsection{The round-robin cursor}
+A subtle but important design choice: the rotation cursor is stored as a \textbf{roll number}, not
+an array index. This means adding or removing students between lectures does not scramble the
+rotation --- the walk simply resumes after whoever was last picked, located by case-insensitive,
+numeric-aware comparison (\id{Intl.Collator}). The session, its picks and the updated cursor are
+written together in \textbf{one transaction}, so a half-saved session can never occur.
+
+\subsection{Reference pseudocode}
+\begin{lstlisting}[language=JavaScript, caption={Core of the selection logic (paraphrased).}]
+function selectStudents(perf, rrCursor) {
+  const total     = Math.max(1, Math.round(perf.length * 0.10));
+  const scored    = perf.filter(p => p.overall !== null).length;
+  const attention = Math.min(Math.ceil(total / 2), scored);
+  const rotation  = total - attention;
+
+  // 1) Attention: lowest overall first; ties -> fewer vivas -> roll order.
+  const byNeed = [...perf]
+    .filter(p => p.overall !== null)
+    .sort((a, b) =>
+      a.overall - b.overall ||
+      a.vivasAsked - b.vivasAsked ||
+      compareRoll(a.roll, b.roll));
+  const picked = new Set();
+  const attn = byNeed.slice(0, attention);
+  attn.forEach(p => picked.add(p.roll));
+
+  // 2) Rotation: walk roll order after the cursor, skipping the attention set.
+  const order = [...perf].sort((a, b) => compareRoll(a.roll, b.roll));
+  const start = indexAfter(order, rrCursor);
+  const rot = [];
+  for (let i = 0; rot.length < rotation && i < order.length; i++) {
+    const s = order[(start + i) % order.length];
+    if (!picked.has(s.roll)) { rot.push(s); picked.add(s.roll); }
+  }
+
+  const newCursor = rot.length ? rot[rot.length - 1].roll : rrCursor;
+  return { attention: attn, rotation: rot, cursor: newCursor };
+}
+\end{lstlisting}
+
+\subsection{Verification}
+The behaviour was verified both by unit tests and by hand. For 30 students with no marks, the picks
+were 001--003, 004--006, \dots, 028--030, then wrapped back to 001 --- an exact, fair rotation.
+With marks present, the two weakest students were always selected, and the round robin correctly
+skipped them.
+
+% ============================================================================
+\section{Feature Walkthrough}
+
+\subsection{Authentication and accounts}
+Professors register and log in. Registration is \textbf{restricted to the institute domain}
+(\id{@iith.ac.in}, configurable). An optional \textbf{Sign in with Google} button, limited to
+institute Google accounts, is available when a Google client ID is configured. A profile page
+shows account details and teaching stats and lets the professor change their display name --- but
+the \textbf{sign-in email is locked} on both client and server, because it is the account's
+identity. A \textbf{change-password} form verifies the current password and keeps the user signed
+in afterwards.
+
+\subsection{Courses}
+The courses page lists what the professor teaches and allows adding or deleting a course. Deletion
+is deliberately hard to do by accident: a \textbf{two-step confirmation} first asks for intent and
+then requires the professor to \textbf{type the exact course code}. On the server, the delete runs
+inside a transaction and foreign-key cascades remove the course's students, assessments, marks and
+sessions atomically.
+
+\subsection{The marks sheet}
+The Student Data tab is a spreadsheet of students $\times$ assignments. It is \textbf{read-only
+until a global Edit} is pressed. View mode offers numeric-aware column sorting, text search, a
+class-average footer, computed columns (Total, Marks\%, Viva, Overall), and a
+\textbf{formula-injection-safe CSV export}. Edit mode turns the whole sheet into a draft where the
+professor can add or remove students, add/rename/delete assignment columns, \textbf{paste a block
+copied straight from Excel or Google Sheets}, and \textbf{import a roster from an Excel/CSV file}.
+Validation runs on every keystroke, unsaved changes are protected against navigation and tab close,
+and the entire sheet saves in \textbf{one transaction} via a single \id{PUT} request.
+
+\subsection{Dashboard and the live viva card}
+The dashboard shows headline statistics (students, assessments, class average, viva accuracy,
+students below 40\%), a score distribution, per-assessment averages, and the \textbf{viva picks}
+for the current lecture. During the class the professor taps a picked student and a card appears
+with their details and large \cmark\ Correct / \xmark\ Incorrect buttons; the answer is saved
+immediately via an \id{UPSERT} and feeds straight back into the overall score. A banner warns when
+the current picks are stale (from an earlier day) and offers a fresh session.
+
+\subsection{Viva history and settings}
+Viva History records every past session --- who was picked, their \cmark/\xmark, and each student's
+running viva tally. Settings edits course details and the \textbf{viva-weight slider} that controls
+how much oral answers count toward the overall score, with the same two-step delete in a danger
+zone.
+
+\subsection{Themes and branding}
+A sun/moon toggle on every page switches the whole app between light and dark, remembered across
+visits, with a no-flash theme script that applies the saved choice before first paint. The active
+logo is the IIT Hyderabad emblem, hand-authored as scalable inline SVG; the original ClassPulse
+mark is kept, commented out, so either brand can be shown.
+
+% ============================================================================
+\section{Security Architecture}
+
+Because the portal holds student marks, security was treated as a first-class requirement rather
+than an afterthought. The measures below are all implemented and live.
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}p{9.5cm}}
+\toprule
+\textbf{Control} & \textbf{Implementation} \\
+\midrule
+\endhead
+Password hashing & \id{crypto.scryptSync} with a per-user 16-byte random salt, stored as \id{salt:hash}, compared with \id{timingSafeEqual} (constant-time). \\
+Sessions & JWT (HS256, 7-day expiry) carried in a \textbf{signed, httpOnly cookie} --- unreadable by JavaScript, so an XSS cannot steal it. A \id{Bearer} fallback exists for API tooling. \\
+CSRF protection & \textbf{Double-submit cookie}: a readable CSRF token is echoed in an \id{X-CSRF-Token} header on every state-changing request and checked against the cookie. \\
+Data isolation & \id{requireAuth} guards every course route; queries are scoped \id{WHERE professor\_id = ?}, and another professor's data returns 404 --- isolation on the \emph{server}, not just hidden in the UI. \\
+Brute-force defence & \id{express-rate-limit} on auth endpoints, plus a \textbf{stateless HMAC-signed captcha} after 3 failed passwords (no third-party service, no server session store). \\
+Security headers & \id{helmet} with a tuned \textbf{Content-Security-Policy} allowing only the app's own assets, Google Fonts and Google Identity Services; plus HSTS, \id{X-Frame-Options}, \id{X-Content-Type-Options}. \\
+Domain restriction & Registration and Google sign-in are limited to \id{@iith.ac.in} (configurable via \id{ALLOWED\_EMAIL\_DOMAINS}). \\
+SQL injection & Eliminated structurally: every query is parameterised, including the Excel import (parsed in the browser, saved through the same validated endpoint). \\
+CSV formula injection & Exported cells beginning \id{= + - @} (or tab/CR) are prefixed with a quote so they cannot execute as spreadsheet formulas. \\
+Audit log & Append-only, best-effort logging of logins (success and failure), registration, Google sign-in, password changes, course create/delete and sheet saves --- never able to block the action it records. \\
+Transport security & HTTPS-ready: the server can terminate TLS directly or sit behind a TLS-terminating proxy; cookies are marked \id{Secure} in production. In the live deployment, TLS and HTTP$\rightarrow$HTTPS redirection are handled at the platform edge. \\
+\bottomrule
+\end{longtable}
+
+A representative detail --- constant-time password verification --- is shown below:
+
+\begin{lstlisting}[language=JavaScript, caption={Password hashing and verification (paraphrased).}]
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+function verifyPassword(password, stored) {
+  const [salt, hash] = stored.split(':');
+  const candidate = crypto.scryptSync(password, salt, 64).toString('hex');
+  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'),
+                                Buffer.from(candidate, 'hex'));
+}
+\end{lstlisting}
+
+% ============================================================================
+\section{Testing, Linting and Continuous Integration}
+
+\subsection{Automated tests}
+The project ships an 18-test suite runnable with \id{npm test}, built on Node's \textbf{built-in}
+test runner (\id{node:test} + \id{node:assert/strict}, zero extra dependencies).
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \id{server/selection.test.js} unit-tests the pure selection and scoring logic against a
+        throwaway temporary database (set via \id{DB\_PATH}), so the real data is never touched.
+  \item \id{server/api.test.js} boots the \emph{real} server as a child process against a temp
+        database and drives it over HTTP with \id{fetch} and a tiny cookie jar --- exercising the
+        health check, domain-restricted and duplicate registration, cookie authentication, CSRF
+        rejection, course creation and login.
+\end{itemize}
+
+\subsection{Linting}
+\id{npm run lint} runs ESLint 9 (flat config) over server and client, reporting \textbf{0 errors}.
+Real problems (undefined variables, bad React-hook dependencies) are errors; cosmetic unused-vars
+are warnings, so the build never fails on trivia.
+
+\subsection{CI pipeline}
+A GitHub Actions workflow runs \id{npm ci} $\rightarrow$ \id{lint} $\rightarrow$ \id{test}
+$\rightarrow$ \id{build} on every push and pull request, followed by a non-blocking
+\id{npm audit}. Dependabot proposes weekly dependency-update pull requests. These files are inert
+until the repository is on GitHub, so they add nothing to the running application.
+
+% ============================================================================
+\section{Deployment and Operations}
+\label{sec:deploy}
+
+A central challenge was deploying a \textbf{SQLite} application --- whose data is a single file on
+disk --- to a \textbf{free} host with an \emph{ephemeral} filesystem, without rewriting the app to
+use a hosted database. The solution keeps the application code completely unchanged.
+
+\subsection{Hosting and persistence}
+The app is containerised with a multi-stage \textbf{Dockerfile} and deployed to \textbf{Render}'s
+free tier as a Docker web service, configured declaratively with a \id{render.yaml} blueprint.
+Data durability is provided by \textbf{Litestream}, which continuously replicates the SQLite file
+to \textbf{Backblaze B2} (S3-compatible object storage, free tier) and \textbf{restores it on
+boot}. Crucially, Litestream only activates when its \id{LITESTREAM\_*} environment variables are
+present, so local development and \id{docker compose} are entirely unaffected. The application is
+live at \href{https://classpulse-fbdf.onrender.com}{classpulse-fbdf.onrender.com}.
+
+\subsection{Operational hardening}
+Running on a free tier surfaced two real issues, both resolved without touching the app's success
+behaviour:
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Cold starts.} Free instances sleep after $\sim$15 minutes idle; waking takes
+        $\sim$50 seconds, during which the platform proxy returns 502/503/504. The client
+        (\id{api.js}) now treats those transient statuses and network failures as a ``server
+        waking'' signal and retries for up to $\sim$90 seconds, showing a friendly ``Waking up the
+        server\dots'' banner instead of an error. Real application responses (including 4xx such as
+        a duplicate-email 409) are handled immediately and unchanged.
+  \item \textbf{Keeping the instance warm.} A reliable external uptime monitor pings the
+        \id{/api/health} endpoint every five minutes so the instance stays awake, keeping it within
+        the free monthly uptime budget. (An in-repository GitHub Actions cron was tried first but
+        proved unreliable --- the platform heavily delays free scheduled jobs --- so a dedicated
+        pinger was used instead.)
+\end{itemize}
+
+\subsection{Performance}
+A live audit confirmed HTTP/2, Brotli compression, HSTS with HTTP$\rightarrow$HTTPS redirection,
+and a strong Content-Security-Policy. Content-hashed static assets are served
+\id{immutable} with a one-year cache lifetime (safe because the hash changes when the content
+does), while \id{index.html} is served \id{no-cache} so new deployments are picked up immediately.
+The heavy spreadsheet library is lazy-loaded as its own chunk so it never slows the initial load.
+
+\subsection{Reproducibility}
+A health endpoint (\id{GET /api/health}) returns service status, a database ping, uptime and a
+timestamp for uptime monitors. A one-command backup (\id{npm run db:backup}) writes consistent
+snapshots using SQLite's \id{VACUUM INTO}. The whole system can also be run locally in one command
+with \id{docker compose up --build}.
+
+% ============================================================================
+\section{Scalability Evaluation}
+
+To check that the design holds up well beyond a single classroom, a load-generation script
+(\id{npm run seed:scale}) grows the database \emph{in place} to \textbf{5{,}000 professor accounts}
+--- each with 1--3 courses and 20--45 students, marks on most and viva sessions on some ---
+totalling roughly \textbf{330{,}000 students} and \textbf{780{,}000 marks}, generated in a few
+seconds using batched transactions and reused prepared statements. On the resulting $\sim$66\,MB
+database, queries still complete in well under a millisecond. The generated data uses a dedicated
+domain so the script is idempotent and leaves real accounts untouched, and a companion
+\id{npm run db:clean} removes it and vacuums the file back down.
+
+This demonstrates that the embedded-SQLite design is comfortable at a scale far larger than its
+intended use. Its one structural limit --- SQLite serialises writers --- is acceptable here because
+the workload is overwhelmingly reads with occasional, small writes; the honest path to many
+\emph{concurrent} writers (a hosted PostgreSQL) is documented in the future-work section.
+
+% ============================================================================
+\section{Software Engineering Practices}
+
+Beyond the product itself, the project follows the practices expected of maintainable software:
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Version control} --- a git repository with a hardened \id{.gitignore} that keeps
+        secrets (\id{.env}) and the database out of history while tracking \id{.env.example}
+        templates.
+  \item \textbf{Continuous integration} --- lint, test and build on every change, plus automated
+        dependency scanning.
+  \item \textbf{Documentation} --- a \id{README}, a \id{PROJECT\_CONTEXT} design record, a
+        task-by-task \id{PERFORMED\_TASKS} log (kept in step with the code by a standing rule), and
+        a hand-written \textbf{OpenAPI 3.0} specification of the full API.
+  \item \textbf{Configuration} --- all settings read from environment variables (with sensible
+        defaults), loaded automatically at startup, so no code change is needed to deploy.
+\end{itemize}
+
+% ============================================================================
+\section{Limitations and Future Work}
+
+The project covers its product scope end to end and is hardened against the common web risks, but a
+production SaaS built by a full team would add more. The most significant gaps, documented honestly:
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Data layer at scale} --- a hosted PostgreSQL with a connection pool and versioned
+        schema migrations would support many concurrent writers; SQLite serialises writes.
+  \item \textbf{Account recovery} --- email-based password reset and email verification require a
+        transactional-mail provider, which the app does not yet integrate.
+  \item \textbf{Roles} --- every user is a professor; real institutes also need TA, department-admin
+        and student-facing roles (RBAC).
+  \item \textbf{Observability} --- structured logging and error monitoring (e.g. Sentry) would
+        replace ad-hoc console output for production debugging.
+  \item \textbf{Richer reporting} --- PDF grade reports and scheduled summaries beyond the current
+        CSV export.
+  \item \textbf{Real-time multi-device sync} --- WebSockets so a TA's tablet and the projector stay
+        in sync during a live viva.
+\end{itemize}
+
+Several items that \emph{were} on this list have already been completed during the project ---
+automated tests, CI, version control, linting, dependency scanning, an audit log, a health check,
+backups, containerisation and an OpenAPI spec --- which is why they appear in the sections above
+rather than here.
+
+% ============================================================================
+\section{Conclusion}
+
+ClassPulse set out to make in-class viva assessment fairer without adding work for the professor,
+and it does: a single tool unifies the marks sheet, an automatic and demonstrably fair 10\%
+selection each lecture, and a feedback loop that turns each oral answer into graded data. Around
+that core, the project is built like real software --- a clean three-tier architecture, a
+security posture appropriate to student grades, automated tests for the critical logic, continuous
+integration, thorough documentation, and a free, data-persistent live deployment the professor can
+open and use as a product. The honest comparison against an industry-grade SaaS in the previous
+section maps the road ahead, but within its scope the system is complete, hardened, tested and
+running.
+
+% ============================================================================
+\addcontentsline{toc}{section}{References}
+\begin{thebibliography}{99}
+\setlength{\itemsep}{2.5pt}
+
+\bibitem{nodejs} Node.js. \emph{Node.js Documentation}. \url{https://nodejs.org/en/docs}
+\bibitem{nodesqlite} Node.js. \emph{SQLite --- \texttt{node:sqlite} (DatabaseSync)}. \url{https://nodejs.org/api/sqlite.html}
+\bibitem{nodecrypto} Node.js. \emph{Crypto --- scrypt, timingSafeEqual, HMAC}. \url{https://nodejs.org/api/crypto.html}
+\bibitem{nodetest} Node.js. \emph{Test runner --- \texttt{node:test}}. \url{https://nodejs.org/api/test.html}
+\bibitem{express} OpenJS Foundation. \emph{Express --- web framework for Node.js}. \url{https://expressjs.com}
+\bibitem{react} Meta Open Source. \emph{React}. \url{https://react.dev}
+\bibitem{reactrouter} \emph{React Router}. \url{https://reactrouter.com}
+\bibitem{vite} \emph{Vite --- Next Generation Frontend Tooling}. \url{https://vitejs.dev}
+\bibitem{sqlite} SQLite. \emph{SQLite Documentation}. \url{https://www.sqlite.org/docs.html}
+\bibitem{gsi} Google. \emph{Sign in with Google --- Google Identity Services for Web}. \url{https://developers.google.com/identity/gsi/web/guides/overview}
+\bibitem{gsiverify} Google. \emph{Verify the Google ID token on your server side}. \url{https://developers.google.com/identity/gsi/web/guides/verify-google-id-token}
+\bibitem{googleauth} Google. \emph{google-auth-library for Node.js}. \url{https://github.com/googleapis/google-auth-library-nodejs}
+\bibitem{jwt} M. Jones, J. Bradley, N. Sakimura. \emph{JSON Web Token (JWT) --- RFC 7519}. \url{https://datatracker.ietf.org/doc/html/rfc7519}
+\bibitem{jsonwebtoken} Auth0. \emph{node-jsonwebtoken}. \url{https://github.com/auth0/node-jsonwebtoken}
+\bibitem{scrypt} C. Percival, S. Josefsson. \emph{The scrypt Password-Based KDF --- RFC 7914}. \url{https://datatracker.ietf.org/doc/html/rfc7914}
+\bibitem{helmet} \emph{Helmet --- secure Express apps with HTTP headers}. \url{https://helmetjs.github.io}
+\bibitem{csp} MDN Web Docs. \emph{Content Security Policy (CSP)}. \url{https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP}
+\bibitem{ratelimit} \emph{express-rate-limit}. \url{https://www.npmjs.com/package/express-rate-limit}
+\bibitem{cookieparser} \emph{cookie-parser}. \url{https://www.npmjs.com/package/cookie-parser}
+\bibitem{owaspcsrf} OWASP. \emph{Cross-Site Request Forgery Prevention Cheat Sheet}. \url{https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html}
+\bibitem{owaspcsv} OWASP. \emph{CSV Injection}. \url{https://owasp.org/www-community/attacks/CSV_Injection}
+\bibitem{sheetjs} SheetJS. \emph{SheetJS (xlsx) Documentation}. \url{https://docs.sheetjs.com}
+\bibitem{collator} MDN Web Docs. \emph{Intl.Collator}. \url{https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Collator}
+\bibitem{eslint} \emph{ESLint --- pluggable JavaScript linter}. \url{https://eslint.org}
+\bibitem{ghactions} GitHub. \emph{GitHub Actions Documentation}. \url{https://docs.github.com/actions}
+\bibitem{openapi} OpenAPI Initiative. \emph{OpenAPI Specification v3.0}. \url{https://spec.openapis.org/oas/v3.0.3}
+\bibitem{docker} Docker Inc. \emph{Docker Documentation}. \url{https://docs.docker.com}
+\bibitem{render} Render. \emph{Render Documentation}. \url{https://render.com/docs}
+\bibitem{litestream} B. Johnson. \emph{Litestream --- streaming replication for SQLite}. \url{https://litestream.io}
+\bibitem{b2} Backblaze. \emph{B2 Cloud Storage S3-Compatible API}. \url{https://www.backblaze.com/docs/cloud-storage-s3-compatible-api}
+
+\end{thebibliography}
+
+% ============================================================================
+%  APPENDICES
+% ============================================================================
+\appendix
+\section{Project Metrics}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{7cm} >{\raggedright\arraybackslash}p{6cm}}
+\toprule
+\textbf{Measure} & \textbf{Value} \\
+\midrule
+\endhead
+Server application code & $\sim$1{,}470 lines \\
+Client application code & $\sim$2{,}530 lines \\
+Automated test code & $\sim$210 lines (18 tests) \\
+Source files (JS/JSX) & 41 \\
+Database tables & 9 \\
+REST route modules & 5 \\
+Runtime dependencies & 7 (plus React) \\
+ESLint errors & 0 \\
+\bottomrule
+\end{longtable}
+
+\section{REST API Reference}
+
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}p{6.9cm} >{\raggedright\arraybackslash}p{4.9cm}}
+\toprule
+\textbf{Method} & \textbf{Path} & \textbf{Purpose} \\
+\midrule
+\endhead
+GET & \id{/api/health} & Liveness + DB ping (no auth). \\
+POST & \id{/api/auth/register} & Create account (domain-restricted). \\
+POST & \id{/api/auth/login} & Log in; sets session cookie. \\
+POST & \id{/api/auth/google} & Google ID-token sign-in. \\
+POST & \id{/api/auth/logout} & Clear the session. \\
+GET & \id{/api/auth/me} & Current professor. \\
+PATCH & \id{/api/auth/me} & Change name (email rejected). \\
+POST & \id{/api/auth/change-password} & Rotate password. \\
+GET / POST & \id{/api/courses} & List / create courses. \\
+GET / PATCH / DELETE & \id{/api/courses/:id} & Course detail / update / delete. \\
+GET & \id{/api/courses/:id/dashboard} & Stats + current viva picks. \\
+GET / PUT & \id{/api/courses/:id/sheet} & Read / save the whole marks sheet. \\
+GET / POST & \id{/api/courses/:id/sessions} & List / create viva sessions. \\
+DELETE & \id{/api/courses/:id/sessions/:sid} & Delete a session. \\
+PUT / DELETE & \id{.../sessions/:sid/responses/:studentId} & Record / clear a \cmark/\xmark\ answer. \\
+\bottomrule
+\end{longtable}
+\normalsize
+
+State-changing requests (POST/PUT/PATCH/DELETE) require the \id{X-CSRF-Token} header; all course
+routes require authentication.
+
+\vspace{1cm}
+\begin{center}
+{\color{rule}\rule{0.5\linewidth}{0.6pt}}\\[0.4cm]
+{\small\color{soft} End of report.}
+\end{center}
+
+\end{document}
